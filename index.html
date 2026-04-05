@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deep Space Nav Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --app-bg: #0D0E12;
+            --panel-container-bg: #111218;
+            --panel-bg: #16181F;
+            --text-main: #F0F0F5;
+            --text-sub: #6B6D78;
+            --c-class: #E79E9C; 
+            --c-quant: #5ADD7B; 
+            --c-arr: #8BB2F1;
+            --c-wave-dim: #604646;
+            --accent-glow: rgba(90, 221, 123, 0.15);
+        }
+
+        @keyframes subtle-drift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        body {
+            background: linear-gradient(135deg, #0D0E12 0%, #111520 50%, #0D0E12 100%);
+            background-size: 400% 400%;
+            animation: subtle-drift 20s ease infinite;
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 35px 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+            cursor: url("data:image/svg+xml,%3Csvg width='26' height='26' viewBox='0 0 24 24' fill='%231B1E24' stroke='%23FFFFFF' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3E%3Cg transform='scale(-1, 1) translate(-24, 0)'%3E%3Cpath d='M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z'/%3E%3Cpath d='m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z'/%3E%3Cpath d='M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0'/%3E%3Cpath d='M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5'/%3E%3C/g%3E%3C/svg%3E") 2 2, default;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        a, button, label, input[type=range], input[type=checkbox], .visual-stage, .switch, .t-slider, input[type=range]::-webkit-slider-thumb {
+            cursor: url("data:image/svg+xml,%3Csvg width='26' height='26' viewBox='0 0 24 24' fill='%23FFFFFF' stroke='%231B1E24' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3E%3Cg transform='scale(-1, 1) translate(-24, 0)'%3E%3Cpath d='M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z'/%3E%3Cpath d='m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z'/%3E%3Cpath d='M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0'/%3E%3Cpath d='M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5'/%3E%3C/g%3E%3C/svg%3E") 2 2, pointer;
+        }
+
+        * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+
+        .dashboard-wrapper {
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 24px;
+        }
+
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 700;
+            margin: 0 0 8px 0;
+            letter-spacing: 1px;
+            background: linear-gradient(135deg, #FFFFFF 0%, #A0A5B5 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-left .subtitle {
+            font-size: 12px;
+            color: var(--text-sub);
+            font-weight: 400;
+            letter-spacing: 0.5px;
+        }
+
+        .header-left .subtitle span {
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .header-right {
+            display: flex;
+            gap: 25px;
+        }
+
+        .stat-group { 
+            display: flex; 
+            flex-direction: column;
+            padding: 8px 14px;
+            border-radius: 10px;
+            transition: background 0.3s ease;
+        }
+        .stat-group:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .stat-label {
+            font-size: 9px;
+            color: var(--text-sub);
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 14px;
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+            letter-spacing: 0.5px;
+            color: var(--text-main);
+        }
+
+        .panels-container {
+            background-color: var(--panel-container-bg);
+            border-radius: 24px;
+            padding: 24px;
+            display: flex;
+            gap: 20px;
+            margin-bottom: 18px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.03) inset;
+            border: 1px solid rgba(255,255,255,0.03);
+        }
+
+        .panel {
+            background-color: var(--panel-bg);
+            border-radius: 16px;
+            flex: 1;
+            padding: 35px 28px 28px 28px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: auto;
+            position: relative;
+            border: 1px solid rgba(255,255,255,0.04);
+            transition: border-color 0.4s ease, box-shadow 0.4s ease;
+        }
+        .panel:hover {
+            border-color: rgba(255,255,255,0.08);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+        }
+
+        .panel-title {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 2.5px;
+            color: var(--text-sub);
+            text-align: center;
+            margin: 0 0 36px 0;
+            text-transform: uppercase;
+        }
+
+        .data-readout {
+            text-align: center;
+            margin-bottom: 44px;
+            height: 65px;
+        }
+
+        .big-text {
+            font-size: 34px;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 500;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+            transition: text-shadow 0.4s ease;
+        }
+        .big-text:hover {
+            text-shadow: 0 0 20px currentColor;
+        }
+
+        .t-class { color: var(--c-class); }
+        .t-quant { color: var(--c-quant); }
+
+        .data-label {
+            font-size: 9px;
+            color: var(--text-sub);
+            font-weight: 500;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .visual-stage {
+            width: 100%;
+            height: 160px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin-bottom: 60px;
+            z-index: 1;
+            
+            --bg-expand-x: 0px;
+            --bg-expand-y: 0px;
+        }
+
+        .visual-stage::before {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            top: calc(-1 * var(--bg-expand-y));
+            bottom: calc(-1 * var(--bg-expand-y));
+            left: calc(-1 * var(--bg-expand-x));
+            right: calc(-1 * var(--bg-expand-x));
+            border-radius: 22px;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            opacity: 0;
+            transform: scale(0.97);
+            transition: all 0.55s cubic-bezier(0.22, 0.68, 0.35, 1.0);
+            pointer-events: none;
+        }
+        
+        .visual-stage:hover::before {
+            opacity: 1;
+            transform: scale(1);
+            background: linear-gradient(
+                160deg, 
+                rgba(255, 255, 255, 0.045) 0%, 
+                rgba(255, 255, 255, 0.01) 40%,
+                rgba(255, 255, 255, 0.005) 100%
+            );
+            border-top: 1px solid rgba(255, 255, 255, 0.18);
+            border-left: 1px solid rgba(255, 255, 255, 0.12);
+            border-right: 1px solid rgba(255, 255, 255, 0.06);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            box-shadow: 
+                inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+                inset 1px 0 0 0 rgba(255, 255, 255, 0.04),
+                0 8px 32px rgba(0, 0, 0, 0.25),
+                0 2px 8px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(20px) saturate(110%) brightness(1.04);
+            -webkit-backdrop-filter: blur(20px) saturate(110%) brightness(1.04);
+        }
+
+        /* Classical Stage */
+        .c-vis { 
+            justify-content: space-between; 
+            padding: 0 10px; 
+            height: 120px; 
+            margin-top: 20px; 
+            margin-bottom: 80px; 
+        }
+        
+        .c-waves {
+            position: absolute;
+            left: 50%; top: 50%;
+            transform: translate(-50%, -50%);
+            width: 70px; height: 70px;
+        }
+
+        .wave { 
+            fill: none; 
+            stroke-width: 4; 
+            stroke-linecap: round; 
+            transform-origin: 50% 50%; 
+        }
+        .wave1 { animation: w-pulse 2s infinite cubic-bezier(0.4, 0, 0.2, 1); }
+        .wave2 { animation: w-pulse 2s infinite cubic-bezier(0.4, 0, 0.2, 1) 0.66s; }
+        .wave3 { animation: w-pulse 2s infinite cubic-bezier(0.4, 0, 0.2, 1) 1.33s; }
+
+        @keyframes w-pulse {
+            0% { opacity: 0; stroke: var(--c-wave-dim); transform: translateX(-30px) scaleY(0.9) scaleX(0.9); }
+            40% { opacity: 1; stroke: var(--c-class); transform: translateX(0px) scaleY(1) scaleX(1); }
+            100% { opacity: 0; stroke: var(--c-wave-dim); transform: translateX(30px) scaleY(1.1) scaleX(1.1); }
+        }
+
+        .c-waves.fast .wave1 { animation: w-pulse-fast 0.6s infinite linear; }
+        .c-waves.fast .wave2 { animation: w-pulse-fast 0.6s infinite linear 0.2s; }
+        .c-waves.fast .wave3 { animation: w-pulse-fast 0.6s infinite linear 0.4s; }
+
+        @keyframes w-pulse-fast {
+            0% { opacity: 0; stroke: var(--c-quant); transform: translateX(-30px) scaleY(0.9) scaleX(0.9); }
+            50% { opacity: 1; stroke: var(--c-quant); transform: translateX(0px) scaleY(1) scaleX(1); }
+            100% { opacity: 0; stroke: var(--c-quant); transform: translateX(30px) scaleY(1.1) scaleX(1.1); }
+        }
+
+        /* Quantum Stage */
+        .q-vis { 
+            perspective: 800px; 
+            --bg-expand-x: 18px;
+            --bg-expand-y: 18px;
+        }
+        .quantum-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(5, 1fr);
+            gap: 15px;
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .q-arrow {
+            display: flex; justify-content: center; align-items: center;
+            transition: all 0.5s ease;
+        }
+
+        .q-icon {
+            fill: var(--c-arr);
+            width: 12px; height: 12px;
+        }
+
+        .q-node-wrapper {
+            position: absolute;
+            z-index: 5;
+            left: 50%; top: 50%;
+            transform: translate(-50%, -50%);
+            filter: drop-shadow(0 0 6px var(--c-quant));
+            animation: q-pulse 3s infinite alternate ease-in-out;
+            transition: filter 0.4s;
+        }
+
+        @keyframes q-pulse {
+            0% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.9; }
+            100% { transform: translate(-50%, -50%) scale(1.05); opacity: 1; }
+        }
+
+        /* Pill boxes */
+        .pill {
+            padding: 10px 28px;
+            border-radius: 30px;
+            font-size: 9px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            border: 1px solid;
+            margin-top: auto;
+            text-transform: uppercase;
+            transition: all 0.4s cubic-bezier(0.22, 0.68, 0.35, 1.0);
+            backdrop-filter: blur(8px);
+            background: rgba(255,255,255,0.02);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+        
+        .pill:hover {
+            transform: translateY(-3px) scale(1.03);
+            background: rgba(255,255,255,0.04);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .pill:active {
+            transform: translateY(0px) scale(0.97);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+        }
+        
+        .pill-classical { border-color: rgba(231, 158, 156, 0.4); color: var(--c-class); }
+        .pill-classical:hover { border-color: var(--c-class); }
+        .pill-classical.connected { border-color: rgba(90, 221, 123, 0.4); color: var(--c-quant); }
+        .pill-classical.connected:hover { border-color: var(--c-quant); }
+
+        .pill-quantum { border-color: rgba(90, 221, 123, 0.4); color: var(--c-quant); transition: all 0.4s; }
+        .pill-quantum:hover { border-color: var(--c-quant); }
+        .pill-quantum.off { border-color: rgba(255,255,255,0.08); color: var(--text-sub); }
+
+        /* Bottom Controls */
+        .bottom-controls {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 12px 18px;
+            background: var(--panel-container-bg);
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.03);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .bottom-controls label {
+            font-size: 12px;
+            font-weight: 500;
+            margin-right: 15px;
+            color: var(--text-sub);
+            letter-spacing: 0.3px;
+        }
+
+        .slider-group {
+            display: flex; align-items: center;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 160px;
+            height: 2px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            outline: none;
+            margin-right: 15px;
+            transition: background 0.3s;
+        }
+
+        input[type=range]:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #FFF;
+            cursor: url("data:image/svg+xml,%3Csvg width='26' height='26' viewBox='0 0 24 24' fill='%23FFFFFF' stroke='%231B1E24' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3E%3Cg transform='scale(-1, 1) translate(-24, 0)'%3E%3Cpath d='M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z'/%3E%3Cpath d='m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z'/%3E%3Cpath d='M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0'/%3E%3Cpath d='M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5'/%3E%3C/g%3E%3C/svg%3E") 2 2, pointer;
+            transition: transform 0.4s cubic-bezier(0.22, 0.68, 0.35, 1.0), box-shadow 0.4s, background 0.4s;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+        }
+
+        input[type=range]:hover::-webkit-slider-thumb {
+            transform: scale(1.25);
+            box-shadow: 0 0 12px rgba(255,255,255,0.3);
+        }
+
+        input[type=range]:active::-webkit-slider-thumb {
+            transform: scale(1.1);
+            background: var(--c-quant);
+            box-shadow: 0 0 18px rgba(90, 221, 123, 0.5);
+        }
+
+        .val-box {
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 10px;
+            padding: 6px 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            font-weight: 500;
+            background-color: rgba(255,255,255,0.02);
+            min-width: 60px;
+            text-align: center;
+            transition: all 0.35s cubic-bezier(0.22, 0.68, 0.35, 1.0);
+        }
+        
+        .val-box:hover {
+            background-color: rgba(255,255,255,0.05);
+            transform: translateY(-2px) scale(1.04);
+            border-color: rgba(255,255,255,0.15);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+        }
+
+        .toggle-group {
+            display: flex; align-items: center; margin-left: auto;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px; height: 24px;
+            transition: transform 0.3s cubic-bezier(0.22, 0.68, 0.35, 1.0);
+        }
+        
+        .switch:hover { transform: scale(1.06); }
+        .switch:active { transform: scale(0.95); }
+
+        .switch input { opacity: 0; width: 0; height: 0; }
+
+        .t-slider {
+            position: absolute; cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #2563EB;
+            transition: .4s cubic-bezier(0.22, 0.68, 0.35, 1.0);
+            border-radius: 24px;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.2), 0 0 12px rgba(37, 99, 235, 0.2);
+        }
+
+        .t-slider:before {
+            position: absolute; content: "";
+            height: 18px; width: 18px;
+            left: 3px; bottom: 3px;
+            background-color: white;
+            transition: .35s cubic-bezier(0.22, 0.68, 0.35, 1.0);
+            border-radius: 50%;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        .switch:active .t-slider:before {
+            width: 24px;
+        }
+
+        input:not(:checked) + .t-slider { background-color: rgba(255,255,255,0.1); box-shadow: inset 0 1px 3px rgba(0,0,0,0.3); }
+        
+        input:checked + .t-slider:before { transform: translateX(20px); }
+        input:checked:active + .t-slider:before { transform: translateX(14px); }
+
+    </style>
+</head>
+<body>
+
+<div class="dashboard-wrapper">
+    <div class="header-top">
+        <div class="header-left">
+            <h1>Deep Space Nav Dashboard</h1>
+            <div class="subtitle">Status: <span id="statusOrbit">Operating in Mars Orbit.</span></div>
+        </div>
+        <div class="header-right">
+            <div class="stat-group">
+                <div class="stat-label">LOCATION</div>
+                <div class="stat-value" id="topLocation">Mars Orbit</div>
+            </div>
+            <div class="stat-group">
+                <div class="stat-label">RANGE</div>
+                <div class="stat-value" id="topRange">225M km</div>
+            </div>
+            <div class="stat-group">
+                <div class="stat-label">LIGHT LAG</div>
+                <div class="stat-value" id="topLag">12.5m</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panels-container">
+        <!-- Classical Panel -->
+        <div class="panel">
+            <div class="panel-title">CLASSICAL RADIO NAVIGATION</div>
+            <div class="data-readout">
+                <div class="big-text t-class" id="classDelayVal">25.0m</div>
+                <div class="data-label">ROUND-TRIP SIGNAL DELAY</div>
+            </div>
+            <div class="visual-stage c-vis" id="cVis">
+                <svg id="earthIcon" width="40" height="40" viewBox="0 0 24 24" fill="#FFFFFF" style="z-index: 2; transition: transform 0.2s ease-out;">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM11 19.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zM17.9 17.39c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                </svg>
+
+                <svg viewBox="0 0 100 100" class="c-waves" id="cWaves" style="transition: transform 0.2s ease-out;">
+                    <path d="M40 10 Q 70 50 40 90" class="wave wave1"/>
+                    <path d="M40 10 Q 70 50 40 90" class="wave wave2"/>
+                    <path d="M40 10 Q 70 50 40 90" class="wave wave3"/>
+                </svg>
+
+                <svg id="rocketIcon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="z-index: 2; transition: transform 0.2s ease-out;">
+                    <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/>
+                    <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>
+                    <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/>
+                    <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>
+                </svg>
+            </div>
+            <div class="pill pill-classical" id="classStatusPill">
+                AWAITING EARTH SIGNAL
+            </div>
+        </div>
+
+        <!-- Quantum Panel -->
+        <div class="panel">
+            <div class="panel-title">QUANTUM GRAVITATIONAL NAV</div>
+            <div class="data-readout">
+                <div class="big-text t-quant" id="quantDelayVal">0.00 ms</div>
+                <div class="data-label">REAL-TIME SIGNAL DELAY</div>
+            </div>
+            <div class="visual-stage q-vis" id="qVis">
+                <div id="quantumGrid" class="quantum-grid"></div>
+                <div class="q-node-wrapper" id="qNodeWrapper">
+                    <svg width="48" height="48" viewBox="0 0 48 48">
+                        <line x1="24" y1="20" x2="24" y2="13" stroke="var(--c-quant)" stroke-width="2.5" stroke-linecap="round"/>
+                        <line x1="27.8" y1="22.8" x2="34.5" y2="20.5" stroke="var(--c-quant)" stroke-width="2.5" stroke-linecap="round"/>
+                        <line x1="26.3" y1="27.2" x2="30.5" y2="33" stroke="var(--c-quant)" stroke-width="2.5" stroke-linecap="round"/>
+                        <line x1="21.7" y1="27.2" x2="17.5" y2="33" stroke="var(--c-quant)" stroke-width="2.5" stroke-linecap="round"/>
+                        <line x1="20.2" y1="22.8" x2="13.5" y2="20.5" stroke="var(--c-quant)" stroke-width="2.5" stroke-linecap="round"/>
+
+                        <circle cx="24" cy="24" r="4.5" fill="#1F2128" stroke="var(--c-quant)" stroke-width="2.5"/>
+                        <circle cx="24" cy="11" r="3" fill="#1F2128" stroke="var(--c-quant)" stroke-width="2.5"/>
+                        <circle cx="36.5" cy="19.5" r="3" fill="#1F2128" stroke="var(--c-quant)" stroke-width="2.5"/>
+                        <circle cx="31.8" cy="34.5" r="3" fill="#1F2128" stroke="var(--c-quant)" stroke-width="2.5"/>
+                        <circle cx="16.2" cy="34.5" r="3" fill="#1F2128" stroke="var(--c-quant)" stroke-width="2.5"/>
+                        <circle cx="11.5" cy="19.5" r="3" fill="#1F2128" stroke="var(--c-quant)" stroke-width="2.5"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="pill pill-quantum" id="quantStatusPill">
+                AUTONOMOUS POSITIONING ACTIVE
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-controls">
+        <div class="slider-group">
+            <label>Distance from Earth (M km)</label>
+            <input type="range" id="distSlider" min="0" max="4" value="2">
+            <div class="val-box" id="rangeValueBox">225</div>
+        </div>
+        
+        <div class="toggle-group">
+            <label>Gravity Vectors</label>
+            <label class="switch">
+                <input type="checkbox" id="gravToggle" checked>
+                <span class="t-slider round"></span>
+            </label>
+        </div>
+    </div>
+</div>
+
+<script>
+const locations = [
+    { name: "Low Earth Orbit", statusText:"Operating in Low Earth Orbit.", range: "400 km", lag: "1.3ms", boxVal: "0", classVal: "2.6ms", classConnected: true },
+    { name: "Moon Orbit", statusText:"Operating in Lunar Orbit.", range: "384k km", lag: "1.28s", boxVal: "0.38", classVal: "2.56s", classConnected: false },
+    { name: "Mars Orbit", statusText:"Operating in Mars Orbit.", range: "225M km", lag: "12.5m", boxVal: "225", classVal: "25.0m", classConnected: false },
+    { name: "Jupiter Orbit", statusText:"Operating in Jovian System.", range: "778M km", lag: "43.2m", boxVal: "778", classVal: "86.4m", classConnected: false },
+    { name: "Pluto Flyby", statusText:"Operating in Kuiper Belt.", range: "5B km", lag: "4.6h", boxVal: "5000", classVal: "9.2h", classConnected: false }
+];
+
+// Initialize Quantum Grid
+const grid = document.getElementById('quantumGrid');
+const arrows = [];
+for(let r=0; r<5; r++){
+    for(let c=0; c<9; c++){
+        let dx = c - 4;
+        let dy = r - 2;
+        if(Math.abs(dx) <= 1 && Math.abs(dy) <= 1) {
+            let space = document.createElement('div');
+            grid.appendChild(space);
+            arrows.push(null);
+            continue;
+        }
+        let rad = Math.atan2(dy, dx);
+        let deg = (rad * 180) / Math.PI;
+        // SVG arrow points RIGHT intrinsically
+        let rot = deg + 180; // points inward
+
+        let div = document.createElement('div');
+        div.className = 'q-arrow';
+        div.dataset.targetAngle = rot;
+        div.style.transform = `rotate(${rot}deg)`;
+        
+        div.innerHTML = `<svg class="q-icon" viewBox="0 0 24 24"><polygon points="12,2 22,22 12,18 2,22"/></svg>`;
+        grid.appendChild(div);
+        
+        // Custom object to store interpolated rotation
+        arrows.push({ 
+             el: div, 
+             baseRot: rot, 
+             currentRot: rot 
+        });
+    }
+}
+
+// Elements
+const distSlider = document.getElementById('distSlider');
+const gravToggle = document.getElementById('gravToggle');
+
+const statusOrbit = document.getElementById('statusOrbit');
+const topLocation = document.getElementById('topLocation');
+const topRange = document.getElementById('topRange');
+const topLag = document.getElementById('topLag');
+const classDelayVal = document.getElementById('classDelayVal');
+const classStatusPill = document.getElementById('classStatusPill');
+const rangeValueBox = document.getElementById('rangeValueBox');
+const cWaves = document.getElementById('cWaves');
+const earthIcon = document.getElementById('earthIcon');
+const rocketIcon = document.getElementById('rocketIcon');
+
+const quantDelayVal = document.getElementById('quantDelayVal');
+const quantStatusPill = document.getElementById('quantStatusPill');
+const qNodeWrapper = document.getElementById('qNodeWrapper');
+const cVis = document.getElementById('cVis');
+const qVis = document.getElementById('qVis');
+
+// Caching local arrow centers perfectly to prevent layout drift
+let arrowCenters = [];
+function cacheArrowCenters() {
+    // Temporarily clear active styling to evaluate pure geometry
+    arrows.forEach(arr => {
+        if(arr) {
+            arr.savedMode = arr.el.style.transform;
+            arr.el.style.transform = "none";
+        }
+    });
+
+    const rect = qVis.getBoundingClientRect();
+    arrowCenters = arrows.map(arr => {
+        if(!arr) return null;
+        let aRect = arr.el.getBoundingClientRect();
+        return {
+            x: aRect.left + aRect.width/2 - rect.left,
+            y: aRect.top + aRect.height/2 - rect.top
+        };
+    });
+
+    // Restore fluid physics transformations instantly
+    arrows.forEach(arr => {
+        if(arr) arr.el.style.transform = arr.savedMode;
+    });
+}
+window.addEventListener('resize', cacheArrowCenters);
+setTimeout(cacheArrowCenters, 200); // Delayed initial calc
+
+// Mouse tracking
+let cMouse = { x: null, y: null };
+let qMouse = { x: null, y: null };
+
+cVis.addEventListener('mousemove', (e) => {
+    const r = cVis.getBoundingClientRect();
+    cMouse.x = e.clientX - r.left; cMouse.y = e.clientY - r.top;
+});
+cVis.addEventListener('mouseleave', () => { cMouse.x = null; cMouse.y = null; });
+
+qVis.addEventListener('mousemove', (e) => {
+    const r = qVis.getBoundingClientRect();
+    qMouse.x = e.clientX - r.left; qMouse.y = e.clientY - r.top;
+});
+qVis.addEventListener('mouseleave', () => { qMouse.x = null; qMouse.y = null; });
+
+// Lerping util
+function lerpAngle(a, b, t) {
+    let d = b - a;
+    while (d > 180) d -= 360;
+    while (d < -180) d += 360;
+    return a + d * t;
+}
+
+let cAnimTarget = { dx: 0, dy: 0 };
+let cAnimCurrent = { dx: 0, dy: 0 };
+
+// Animated counter system
+let counterAnim = { classNum: 0, classSuffix: 'ms', boxNum: 0, animating: false, startTime: 0, duration: 600, fromClass: 0, toClass: 0, fromBox: 0, toBox: 0, fromSuffix: 'ms', toSuffix: 'ms' };
+
+function parseNumSuffix(str) {
+    let match = str.match(/^([\d.]+)\s*(.*)$/);
+    if (match) return { num: parseFloat(match[1]), suffix: match[2] };
+    return { num: 0, suffix: '' };
+}
+
+function easeOutExpo(t) {
+    return t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+}
+
+function tickCounter() {
+    if (!counterAnim.animating) return;
+    let elapsed = Date.now() - counterAnim.startTime;
+    let progress = Math.min(elapsed / counterAnim.duration, 1);
+    let eased = easeOutExpo(progress);
+    
+    let currentClassNum = counterAnim.fromClass + (counterAnim.toClass - counterAnim.fromClass) * eased;
+    let currentBoxNum = counterAnim.fromBox + (counterAnim.toBox - counterAnim.fromBox) * eased;
+    
+    // Determine decimal precision from target
+    let classDec = counterAnim.toClass % 1 === 0 ? 1 : (String(counterAnim.toClass).split('.')[1] || '').length;
+    let boxDec = counterAnim.toBox % 1 === 0 ? 0 : (String(counterAnim.toBox).split('.')[1] || '').length;
+    
+    // Use target suffix once past 50%
+    let activeSuffix = progress > 0.5 ? counterAnim.toSuffix : counterAnim.fromSuffix;
+    
+    classDelayVal.innerText = currentClassNum.toFixed(classDec) + activeSuffix;
+    rangeValueBox.innerText = currentBoxNum.toFixed(boxDec);
+    
+    if (progress < 1) {
+        requestAnimationFrame(tickCounter);
+    } else {
+        counterAnim.animating = false;
+        classDelayVal.innerText = counterAnim.toClass.toFixed(classDec) + counterAnim.toSuffix;
+        rangeValueBox.innerText = counterAnim.toBox.toFixed(boxDec);
+    }
+}
+
+function updateDashboard() {
+    const loc = locations[distSlider.value];
+    
+    statusOrbit.innerText = loc.statusText;
+    topLocation.innerText = loc.name;
+    topRange.innerText = loc.range;
+    topLag.innerText = loc.lag;
+
+    let parsed = parseNumSuffix(loc.classVal);
+    let parsedBox = parseNumSuffix(loc.boxVal);
+    
+    // Kick off rolling counter
+    counterAnim.fromClass = counterAnim.animating ? (counterAnim.fromClass + (counterAnim.toClass - counterAnim.fromClass) * easeOutExpo(Math.min((Date.now() - counterAnim.startTime) / counterAnim.duration, 1))) : counterAnim.toClass;
+    counterAnim.fromBox = counterAnim.animating ? (counterAnim.fromBox + (counterAnim.toBox - counterAnim.fromBox) * easeOutExpo(Math.min((Date.now() - counterAnim.startTime) / counterAnim.duration, 1))) : counterAnim.toBox;
+    counterAnim.fromSuffix = counterAnim.toSuffix;
+    counterAnim.toClass = parsed.num;
+    counterAnim.toSuffix = parsed.suffix;
+    counterAnim.toBox = parsedBox.num;
+    counterAnim.startTime = Date.now();
+    counterAnim.animating = true;
+    requestAnimationFrame(tickCounter);
+
+    if(loc.classConnected) {
+        classDelayVal.style.color = "var(--c-quant)";
+        classStatusPill.innerText = "REAL-TIME LINK ACTIVE";
+        classStatusPill.className = "pill pill-classical connected";
+        cWaves.className = "c-waves fast";
+    } else {
+        classDelayVal.style.color = "var(--c-class)";
+        classStatusPill.innerText = "AWAITING EARTH SIGNAL";
+        classStatusPill.className = "pill pill-classical";
+        cWaves.className = "c-waves";
+    }
+}
+
+function updateQuantumState() {
+    const active = gravToggle.checked;
+    if(active) {
+        quantDelayVal.innerText = "0.00 ms";
+        quantDelayVal.style.color = "var(--c-quant)";
+        quantStatusPill.innerText = "AUTONOMOUS POSITIONING ACTIVE";
+        quantStatusPill.className = "pill pill-quantum";
+        qNodeWrapper.style.filter = "drop-shadow(0 0 6px var(--c-quant))";
+        qNodeWrapper.style.opacity = "1";
+    } else {
+        quantDelayVal.innerText = "OFFLINE";
+        quantDelayVal.style.color = "#888";
+        quantStatusPill.innerText = "QUANTUM SENSOR STANDBY";
+        quantStatusPill.className = "pill pill-quantum off";
+        qNodeWrapper.style.filter = "none";
+        qNodeWrapper.style.opacity = "0.3";
+
+        arrows.forEach((arr) => {
+            if(!arr) return;
+            let randRot = Math.random() * 360;
+            let randX = (Math.random() - 0.5) * 10;
+            let randY = (Math.random() - 0.5) * 10;
+            arr.el.style.transform = `translate(${randX}px, ${randY}px) rotate(${randRot}deg) scale(0.7)`;
+            arr.el.style.opacity = "0.2";
+        });
+    }
+}
+
+distSlider.addEventListener('input', updateDashboard);
+gravToggle.addEventListener('change', updateQuantumState);
+
+// Initial call
+updateDashboard();
+updateQuantumState();
+
+// Dynamic Animation Loop
+let time = 0;
+function animateDynamics() {
+    time += 0.03;
+    
+    // Classical Parallax & Magnetic Waves
+    if (cMouse.x !== null) {
+        let cw = cVis.offsetWidth / 2;
+        let ch = cVis.offsetHeight / 2;
+        cAnimTarget.dx = (cMouse.x - cw) / cw; // -1 to 1
+        cAnimTarget.dy = (cMouse.y - ch) / ch; // -1 to 1
+    } else {
+        cAnimTarget.dx = 0; cAnimTarget.dy = 0;
+    }
+    
+    // Smooth Luxurious Parallax for Classical Panel (deep inner float)
+    cAnimCurrent.dx += (cAnimTarget.dx - cAnimCurrent.dx) * 0.08;
+    cAnimCurrent.dy += (cAnimTarget.dy - cAnimCurrent.dy) * 0.08;
+    
+    earthIcon.style.transform = `translate(${cAnimCurrent.dx * -18}px, ${cAnimCurrent.dy * -18}px)`;
+    rocketIcon.style.transform = `translate(${cAnimCurrent.dx * 18}px, ${cAnimCurrent.dy * 18}px)`;
+    
+    // Wave stretching interaction feeling elastic
+    let waveScale = 1 + Math.abs(cAnimTarget.dx) * 0.15;
+    cWaves.style.transform = `translate(-50%, -50%) rotate(${cAnimCurrent.dy * 25}deg) scaleX(${waveScale})`;
+
+    // Quantum Flow Simulation
+    if (gravToggle.checked) {
+        let nodeGlow = 6;
+        if (qMouse.x !== null) {
+            let cx = qVis.offsetWidth / 2;
+            let cy = qVis.offsetHeight / 2;
+            let dc = Math.sqrt(Math.pow(qMouse.x - cx, 2) + Math.pow(qMouse.y - cy, 2));
+            nodeGlow += Math.max(0, 1 - (dc / 200)) * 24; // Central receptor flares to 30px when hovered
+        }
+        
+        qNodeWrapper.style.filter = `drop-shadow(0 0 ${nodeGlow}px var(--c-quant))`;
+        qNodeWrapper.style.transform = `translate(-50%, -50%) rotate(${time * 15}deg) scale(${1 + (nodeGlow-6)/60})`;
+
+        
+        arrows.forEach((arr, i) => {
+            if (!arr || !arrowCenters[i]) return;
+            
+            // Map 1D index back to 2D grid coordinates for fluid wave
+            let r = Math.floor(i / 9);
+            let c = i % 9;
+            
+            // Fluid matrix base field (continuous trig waves)
+            let waveRot = Math.sin(time * 1.5 + c * 0.5 + r * 0.7) * 20; 
+            let waveSlide = Math.cos(time * 2.0 + c * 0.4 + r * 0.4) * 5;
+            
+            let tRot = arr.baseRot + waveRot;
+            let tScale = 1.0;
+            
+            // Cursor magnetic influence
+            if (qMouse.x !== null) {
+                let dx = qMouse.x - arrowCenters[i].x;
+                let dy = qMouse.y - arrowCenters[i].y;
+                let dist = Math.sqrt(dx*dx + dy*dy);
+                
+                if (dist < 180) {
+                    let radM = Math.atan2(dy, dx);
+                    let rotM = (radM * 180) / Math.PI + 180;
+                    
+                    // Geometric stabilization deadzone to prevent gimbal switching 
+                    if (arr.lastRotM === undefined) arr.lastRotM = rotM;
+                    if (dist < 15) {
+                        rotM = arr.lastRotM;
+                    } else {
+                        arr.lastRotM = rotM;
+                    }
+                    
+                    // Sharper, more rigid distance falloff mapped to 180px radius
+                    let distRatio = dist / 180;
+                    let factor = Math.max(0, 1 - Math.pow(distRatio, 1.5));
+                    
+                    let diff = rotM - tRot;
+                    while(diff < -180) diff += 360;
+                    while(diff > 180) diff -= 360;
+                    
+                    tRot += diff * factor;
+                    
+                    // Cursor pulls vectors forward dynamically
+                    waveSlide += 12 * factor; 
+                    
+                    // Enlarge vectors smoothly when the cursor is nearby
+                    tScale += 0.9 * factor;
+                }
+            }
+            
+            // Premium Hooke's Law Spring Physics for ultra-luxurious elasticity
+            if (arr.currentScale === undefined) arr.currentScale = 1.0;
+            if (arr.currentSlide === undefined) arr.currentSlide = 0.0;
+            if (arr.scaleVel === undefined) arr.scaleVel = 0.0;
+            if (arr.slideVel === undefined) arr.slideVel = 0.0;
+            
+            // Core angular rotation remains critically damped for stability
+            arr.currentRot = lerpAngle(arr.currentRot, tRot, 0.25);
+            
+            // Smooth inertia dynamics (delays scaling with no jarring bounce)
+            let tension = 0.08;
+            let dampening = 0.82;
+            
+            arr.slideVel += (waveSlide - arr.currentSlide) * tension;
+            arr.slideVel *= dampening;
+            arr.currentSlide += arr.slideVel;
+            
+            arr.scaleVel += (tScale - arr.currentScale) * tension;
+            arr.scaleVel *= dampening;
+            arr.currentScale += arr.scaleVel;
+            
+            // Generate dual-layer altitude shadow and tight optical bloom for premium hardware feel
+            let altY = Math.max(0, arr.currentScale - 1) * 10;
+            let altBlur = Math.max(0, arr.currentScale - 1) * 12;
+            let tightBloom = Math.max(0, arr.currentScale - 1) * 8; // Heavily reduced light bleed
+            
+            arr.el.style.transform = `rotate(${arr.currentRot}deg) translateX(${arr.currentSlide}px) scale(${arr.currentScale})`;
+            arr.el.style.filter = `drop-shadow(0px ${altY}px ${altBlur}px rgba(0,0,0,0.9)) drop-shadow(0px 0px ${tightBloom}px var(--c-arr))`;
+            arr.el.style.opacity = "1";
+        });
+    }
+
+    // Spring physics for dynamic boundary membranes
+    if (!window.cExpX_v) { window.cExpX_v=0; window.cExpY_v=0; window.cExpX=0; window.cExpY=0; }
+    if (!window.qExpX_v) { window.qExpX_v=0; window.qExpY_v=0; window.qExpX=0; window.qExpY=0; }
+    
+    // Liquid glass delayed response (soft inertia, barely displacing bounds)
+    let boxTen = 0.04; let boxDamp = 0.85;
+    
+    let targetCX = Math.abs(cAnimCurrent.dx) * 14;
+    let targetCY = Math.abs(cAnimCurrent.dy) * 14;
+    window.cExpX_v += (targetCX - window.cExpX) * boxTen; window.cExpX_v *= boxDamp; window.cExpX += window.cExpX_v;
+    window.cExpY_v += (targetCY - window.cExpY) * boxTen; window.cExpY_v *= boxDamp; window.cExpY += window.cExpY_v;
+    
+    let targetQX = 0, targetQY = 0;
+    if (qMouse.x !== null) {
+        let cx = qVis.offsetWidth / 2, cy = qVis.offsetHeight / 2;
+        targetQX = (Math.abs(qMouse.x - cx) / cx) * 14;
+        targetQY = (Math.abs(qMouse.y - cy) / cy) * 14;
+    }
+    window.qExpX_v += (targetQX - window.qExpX) * boxTen; window.qExpX_v *= boxDamp; window.qExpX += window.qExpX_v;
+    window.qExpY_v += (targetQY - window.qExpY) * boxTen; window.qExpY_v *= boxDamp; window.qExpY += window.qExpY_v;
+
+    cVis.style.setProperty('--bg-expand-x', Math.max(0, window.cExpX) + 'px');
+    cVis.style.setProperty('--bg-expand-y', Math.max(0, window.cExpY) + 'px');
+    qVis.style.setProperty('--bg-expand-x', Math.max(0, window.qExpX) + 'px');
+    qVis.style.setProperty('--bg-expand-y', Math.max(0, window.qExpY) + 'px');
+
+    requestAnimationFrame(animateDynamics);
+}
+requestAnimationFrame(animateDynamics);
+</script>
+</body>
+</html>
